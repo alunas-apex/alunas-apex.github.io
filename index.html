@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>alunas-apex (Projects)</title>
+  <style>
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; max-width:960px; margin:32px auto; padding:0 16px; color:#111; }
+    header { display:flex; gap:16px; align-items:center; }
+    h1 { margin:0; }
+    .avatar { width:80px; height:80px; border-radius:12px; }
+    .repos { display:grid; gap:12px; margin-top:20px; grid-template-columns: repeat(auto-fit,minmax(240px,1fr)); }
+    .repo { border:1px solid #e6e6e6; padding:12px; border-radius:8px; background:#fff; }
+    .repo h3 { margin:0 0 6px 0; font-size:16px; }
+    .meta { font-size:13px; color:#555; display:flex; gap:8px; flex-wrap:wrap; }
+    footer { margin-top:36px; color:#666; font-size:13px; }
+    .loading { color:#666; margin-top:12px }
+    a { color:#0366d6; text-decoration:none; }
+    a:hover { text-decoration:underline; }
+  </style>
+</head>
+<body>
+  <header>
+    <img id="avatar" class="avatar" alt="avatar" src="" />
+    <div>
+      <h1 id="name">alunas-apex</h1>
+      <div id="bio" style="color:#444"></div>
+      <div style="margin-top:6px;"><a id="github-profile" href="#" target="_blank">View GitHub profile</a></div>
+    </div>
+  </header>
+
+  <section>
+    <h2 style="margin-top:28px">Public repositories</h2>
+    <div id="loading" class="loading">Loading repositories…</div>
+    <div id="repos" class="repos" aria-live="polite"></div>
+  </section>
+
+  <footer>
+    Served from <strong>alunas-apex.github.io</strong>. Custom domain: andrewmartz.me
+  </footer>
+
+  <script>
+    const username = "alunas-apex";
+    const reposEl = document.getElementById("repos");
+    const loadingEl = document.getElementById("loading");
+    const avatar = document.getElementById("avatar");
+    const nameEl = document.getElementById("name");
+    const bioEl = document.getElementById("bio");
+    const profileLink = document.getElementById("github-profile");
+
+    async function fetchProfile() {
+      const r = await fetch(`https://api.github.com/users/${username}`);
+      if (!r.ok) return;
+      const p = await r.json();
+      avatar.src = p.avatar_url;
+      nameEl.textContent = p.name || username;
+      bioEl.textContent = p.bio || "";
+      profileLink.href = p.html_url;
+    }
+
+    async function fetchRepos() {
+      try {
+        // public repo list, sort by updated: most active first
+        const res = await fetch(`https://api.github.com/users/${username}/repos?per_page=100&sort=updated`);
+        if (!res.ok) throw new Error("GitHub API error: " + res.status);
+        const repos = await res.json();
+        loadingEl.style.display = "none";
+        if (!repos || repos.length === 0) {
+          reposEl.innerHTML = "<p>No public repositories found.</p>";
+          return;
+        }
+        repos.forEach(r => {
+          const div = document.createElement("article");
+          div.className = "repo";
+          div.innerHTML = `
+            <h3><a href="${r.html_url}" target="_blank" rel="noopener">${r.name}</a></h3>
+            <div class="meta">
+              <span>${r.language || ""}</span>
+              <span>★ ${r.stargazers_count}</span>
+              <span>Forks: ${r.forks_count}</span>
+              <span>Updated: ${new Date(r.updated_at).toLocaleDateString()}</span>
+            </div>
+            <p style="margin-top:8px;color:#333">${r.description || ""}</p>
+          `;
+          reposEl.appendChild(div);
+        });
+      } catch (err) {
+        loadingEl.textContent = "Failed to load repositories.";
+        console.error(err);
+      }
+    }
+
+    fetchProfile();
+    fetchRepos();
+  </script>
+</body>
+</html>
